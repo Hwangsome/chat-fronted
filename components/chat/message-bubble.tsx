@@ -1,9 +1,10 @@
 "use client"
 
 import { cn } from "@/lib/utils"
-import { getAvatarColor } from "@/lib/avatar-colors"
 import type { Message, User } from "@/lib/chat-data"
 import { format } from "date-fns"
+import { UserAvatar } from "./user-avatar"
+import { Check } from "lucide-react"
 
 interface MessageBubbleProps {
   message: Message
@@ -11,6 +12,7 @@ interface MessageBubbleProps {
   isMe: boolean
   isGroup: boolean
   showAvatar: boolean
+  isLast: boolean
 }
 
 export function MessageBubble({
@@ -19,61 +21,81 @@ export function MessageBubble({
   isMe,
   isGroup,
   showAvatar,
+  isLast,
 }: MessageBubbleProps) {
   if (message.type === "system") {
     return (
-      <div className="flex justify-center py-2">
-        <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">
+      <div className="animate-fade-in flex justify-center py-3">
+        <span className="rounded-full bg-foreground/5 px-3.5 py-1 text-[11px] text-muted-foreground backdrop-blur-sm">
           {message.content}
         </span>
       </div>
     )
   }
 
-  const colors = sender ? getAvatarColor(sender.avatar) : { bg: "bg-muted", text: "text-muted-foreground" }
-
   return (
     <div
       className={cn(
-        "flex gap-2 px-4 py-0.5",
+        "flex gap-2 px-4",
         isMe ? "flex-row-reverse" : "flex-row",
+        showAvatar ? "mt-3" : "mt-0.5",
+        isMe ? "animate-slide-left" : "animate-slide-right",
       )}
     >
       {/* Avatar space */}
-      <div className="w-8 flex-shrink-0">
-        {showAvatar && !isMe && isGroup && sender && (
-          <div
-            className={cn(
-              "flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold",
-              colors.bg,
-              colors.text,
-            )}
-          >
-            {sender.avatar}
-          </div>
+      <div className="w-9 flex-shrink-0">
+        {showAvatar && !isMe && sender && (
+          <UserAvatar
+            name={sender.name}
+            letter={sender.avatar}
+            avatarUrl={sender.avatarUrl}
+            size="sm"
+          />
         )}
       </div>
 
       {/* Bubble */}
-      <div className={cn("flex max-w-[70%] flex-col", isMe ? "items-end" : "items-start")}>
+      <div
+        className={cn(
+          "flex max-w-[72%] flex-col",
+          isMe ? "items-end" : "items-start",
+        )}
+      >
         {showAvatar && !isMe && isGroup && sender && (
-          <span className="mb-0.5 px-1 text-xs font-medium text-muted-foreground">
+          <span className="mb-1 px-1 text-[11px] font-medium text-muted-foreground">
             {sender.name}
           </span>
         )}
         <div
           className={cn(
-            "relative rounded-2xl px-3.5 py-2 text-sm leading-relaxed",
+            "relative px-3.5 py-2.5 text-[13px] leading-relaxed",
             isMe
-              ? "rounded-tr-md bg-primary text-primary-foreground"
-              : "rounded-tl-md bg-card text-card-foreground shadow-sm ring-1 ring-border/50",
+              ? cn(
+                  "rounded-2xl rounded-tr-md bg-primary text-primary-foreground",
+                  "shadow-sm shadow-primary/20",
+                )
+              : cn(
+                  "rounded-2xl rounded-tl-md bg-card text-card-foreground",
+                  "shadow-sm ring-1 ring-border/40",
+                ),
           )}
         >
-          {message.content}
+          <p className="whitespace-pre-wrap break-words">{message.content}</p>
         </div>
-        <span className="mt-0.5 px-1 text-[10px] text-muted-foreground/70">
-          {format(message.timestamp, "HH:mm")}
-        </span>
+        <div className={cn(
+          "mt-1 flex items-center gap-1 px-1",
+          isMe ? "flex-row-reverse" : "flex-row",
+        )}>
+          <span className="text-[10px] text-muted-foreground/60">
+            {format(message.timestamp, "HH:mm")}
+          </span>
+          {isMe && (
+            <div className="flex -space-x-1">
+              <Check className="h-2.5 w-2.5 text-primary/60" />
+              <Check className="h-2.5 w-2.5 text-primary/60" />
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )

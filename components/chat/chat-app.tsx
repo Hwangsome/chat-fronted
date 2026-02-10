@@ -31,17 +31,13 @@ export function ChatApp() {
 
   const activeConversation = conversations.find((c) => c.id === activeId)
 
-  const handleSelectConversation = useCallback(
-    (id: string) => {
-      setActiveId(id)
-      setMobileShowChat(true)
-      // Clear unread
-      setConversations((prev) =>
-        prev.map((c) => (c.id === id ? { ...c, unreadCount: 0 } : c)),
-      )
-    },
-    [],
-  )
+  const handleSelectConversation = useCallback((id: string) => {
+    setActiveId(id)
+    setMobileShowChat(true)
+    setConversations((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, unreadCount: 0 } : c)),
+    )
+  }, [])
 
   const handleSendMessage = useCallback(
     (conversationId: string, content: string) => {
@@ -123,14 +119,11 @@ export function ChatApp() {
     [],
   )
 
-  const handleLeaveGroup = useCallback(
-    (conversationId: string) => {
-      setConversations((prev) => prev.filter((c) => c.id !== conversationId))
-      setActiveId(null)
-      setMobileShowChat(false)
-    },
-    [],
-  )
+  const handleLeaveGroup = useCallback((conversationId: string) => {
+    setConversations((prev) => prev.filter((c) => c.id !== conversationId))
+    setActiveId(null)
+    setMobileShowChat(false)
+  }, [])
 
   const handleCreateGroup = useCallback(
     (name: string, memberIds: string[]) => {
@@ -174,8 +167,8 @@ export function ChatApp() {
     <div className="flex h-dvh w-full overflow-hidden bg-background">
       {/* Sidebar */}
       <div
-        className={`w-full flex-shrink-0 border-r border-border lg:w-80 xl:w-96 ${
-          mobileShowChat ? "hidden lg:block" : "block"
+        className={`w-full flex-shrink-0 border-r border-border lg:w-[340px] xl:w-[380px] ${
+          mobileShowChat ? "hidden lg:flex" : "flex"
         }`}
       >
         <ConversationList
@@ -189,21 +182,25 @@ export function ChatApp() {
       {/* Chat area */}
       <div
         className={`min-w-0 flex-1 ${
-          !mobileShowChat ? "hidden lg:block" : "block"
+          !mobileShowChat ? "hidden lg:flex" : "flex"
         }`}
       >
         {activeConversation ? (
-          <ChatWindow
-            conversation={activeConversation}
-            onSendMessage={handleSendMessage}
-            onBack={handleBack}
-            onOpenGroupInfo={() => setModal({ type: "groupInfo" })}
-            onOpenAddMember={() => setModal({ type: "addMember" })}
-            onOpenRemoveMember={() => setModal({ type: "removeMember" })}
-            onLeaveGroup={handleLeaveGroup}
-          />
+          <div className="flex-1">
+            <ChatWindow
+              conversation={activeConversation}
+              onSendMessage={handleSendMessage}
+              onBack={handleBack}
+              onOpenGroupInfo={() => setModal({ type: "groupInfo" })}
+              onOpenAddMember={() => setModal({ type: "addMember" })}
+              onOpenRemoveMember={() => setModal({ type: "removeMember" })}
+              onLeaveGroup={handleLeaveGroup}
+            />
+          </div>
         ) : (
-          <EmptyState />
+          <div className="flex-1">
+            <EmptyState />
+          </div>
         )}
       </div>
 

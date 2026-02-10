@@ -1,10 +1,10 @@
 "use client"
 
 import { useState } from "react"
-import { X, UserMinus, Check } from "lucide-react"
+import { X, UserMinus, Check, AlertTriangle } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { getAvatarColor } from "@/lib/avatar-colors"
 import type { Conversation } from "@/lib/chat-data"
+import { UserAvatar } from "./user-avatar"
 
 interface RemoveMemberModalProps {
   conversation: Conversation
@@ -38,16 +38,18 @@ export function RemoveMemberModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/20 backdrop-blur-sm">
-      <div className="mx-4 w-full max-w-md rounded-2xl bg-card shadow-xl">
+      <div className="animate-pop-in mx-4 w-full max-w-md overflow-hidden rounded-3xl bg-card shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-border px-5 py-4">
-          <div className="flex items-center gap-2">
-            <UserMinus className="h-5 w-5 text-destructive" />
-            <h3 className="text-base font-semibold text-foreground">Remove Members</h3>
+        <div className="flex items-center justify-between px-5 py-4">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-destructive/10">
+              <UserMinus className="h-4 w-4 text-destructive" />
+            </div>
+            <h3 className="text-base font-bold text-foreground">Remove Members</h3>
           </div>
           <button
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="flex h-8 w-8 items-center justify-center rounded-xl text-muted-foreground transition-all hover:bg-muted hover:text-foreground active:scale-95"
             aria-label="Close"
           >
             <X className="h-5 w-5" />
@@ -55,61 +57,63 @@ export function RemoveMemberModal({
         </div>
 
         {/* Description */}
-        <div className="px-5 py-3">
-          <p className="text-sm text-muted-foreground">
-            Select members to remove from &ldquo;{conversation.name}&rdquo;
-          </p>
+        <div className="border-t border-border px-5 py-3">
+          <div className="flex items-start gap-2 rounded-xl bg-destructive/5 px-3 py-2.5">
+            <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-destructive/70" />
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Select members to remove from <span className="font-semibold text-foreground">{conversation.name}</span>. They will no longer have access to this group.
+            </p>
+          </div>
         </div>
 
         {/* Member list */}
-        <div className="max-h-64 overflow-y-auto px-3 pb-3">
+        <div className="custom-scrollbar max-h-64 overflow-y-auto px-3 pb-3">
           {removableMembers.length === 0 ? (
-            <div className="py-8 text-center text-sm text-muted-foreground">
-              No members can be removed
+            <div className="py-12 text-center">
+              <p className="text-sm font-medium text-muted-foreground">No removable members</p>
+              <p className="mt-1 text-xs text-muted-foreground/60">Group owners cannot be removed</p>
             </div>
           ) : (
             removableMembers.map((member) => {
-              const colors = getAvatarColor(member.avatar)
               const isSelected = selected.includes(member.id)
               return (
                 <button
                   key={member.id}
                   onClick={() => toggleUser(member.id)}
                   className={cn(
-                    "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors",
+                    "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-all",
                     isSelected
                       ? "bg-destructive/5"
-                      : "hover:bg-muted/60",
+                      : "hover:bg-muted/60 active:scale-[0.99]",
                   )}
                 >
-                  <div className="relative">
-                    <div
-                      className={cn(
-                        "flex h-10 w-10 items-center justify-center rounded-full text-sm font-semibold",
-                        colors.bg,
-                        colors.text,
-                      )}
-                    >
-                      {member.avatar}
-                    </div>
-                    {member.status === "online" && (
-                      <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-emerald-500" />
-                    )}
-                  </div>
+                  <UserAvatar
+                    name={member.name}
+                    letter={member.avatar}
+                    avatarUrl={member.avatarUrl}
+                    size="md"
+                    showOnline
+                    online={member.status === "online"}
+                  />
                   <div className="flex-1">
                     <span className="text-sm font-medium text-foreground">{member.name}</span>
-                    <p className="text-xs capitalize text-muted-foreground">{member.status}</p>
+                    <p className={cn(
+                      "text-xs",
+                      member.status === "online" ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground",
+                    )}>
+                      {member.status === "online" ? "Online" : member.status === "away" ? "Away" : "Offline"}
+                    </p>
                   </div>
                   <div
                     className={cn(
-                      "flex h-5 w-5 items-center justify-center rounded-full border-2 transition-colors",
+                      "flex h-5 w-5 items-center justify-center rounded-full border-2 transition-all",
                       isSelected
-                        ? "border-destructive bg-destructive"
+                        ? "scale-110 border-destructive bg-destructive"
                         : "border-border",
                     )}
                   >
                     {isSelected && (
-                      <Check className="h-3 w-3 text-primary-foreground" />
+                      <Check className="h-3 w-3 text-destructive-foreground" />
                     )}
                   </div>
                 </button>
@@ -122,7 +126,7 @@ export function RemoveMemberModal({
         <div className="flex gap-2 border-t border-border px-5 py-4">
           <button
             onClick={onClose}
-            className="flex-1 rounded-xl bg-muted py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/80"
+            className="flex-1 rounded-2xl bg-muted py-3 text-sm font-semibold text-foreground transition-all hover:bg-muted/80 active:scale-[0.99]"
           >
             Cancel
           </button>
@@ -130,13 +134,13 @@ export function RemoveMemberModal({
             onClick={handleConfirm}
             disabled={selected.length === 0}
             className={cn(
-              "flex-1 rounded-xl py-2.5 text-sm font-medium transition-all",
+              "flex-1 rounded-2xl py-3 text-sm font-semibold transition-all active:scale-[0.99]",
               selected.length > 0
-                ? "bg-destructive text-destructive-foreground shadow-sm hover:opacity-90"
-                : "bg-muted text-muted-foreground",
+                ? "bg-destructive text-destructive-foreground shadow-md shadow-destructive/25 hover:opacity-90"
+                : "bg-muted text-muted-foreground cursor-not-allowed",
             )}
           >
-            Remove ({selected.length})
+            Remove {selected.length > 0 ? `(${selected.length})` : ""}
           </button>
         </div>
       </div>

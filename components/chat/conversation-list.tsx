@@ -1,11 +1,11 @@
 "use client"
 
 import { useState } from "react"
-import { Search, Plus, Users, MessageSquare } from "lucide-react"
+import { Search, Plus, MessageSquare, Pin } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { getAvatarColor } from "@/lib/avatar-colors"
 import type { Conversation } from "@/lib/chat-data"
 import { formatDistanceToNow } from "date-fns"
+import { UserAvatar } from "./user-avatar"
 
 interface ConversationListProps {
   conversations: Conversation[]
@@ -21,113 +21,165 @@ export function ConversationList({
   onCreateGroup,
 }: ConversationListProps) {
   const [search, setSearch] = useState("")
+  const [focused, setFocused] = useState(false)
 
   const filtered = conversations.filter((c) =>
     c.name.toLowerCase().includes(search.toLowerCase()),
   )
 
+  const pinned = filtered.filter((c) => c.pinned)
+  const unpinned = filtered.filter((c) => !c.pinned)
+
   return (
     <div className="flex h-full flex-col bg-card">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-4 py-3">
-        <h1 className="text-lg font-semibold text-foreground">Messages</h1>
+      <div className="flex items-center justify-between px-5 pb-1 pt-5">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-foreground">Messages</h1>
+          <p className="text-xs text-muted-foreground">
+            {conversations.filter((c) => c.unreadCount > 0).length} unread conversations
+          </p>
+        </div>
         <button
           onClick={onCreateGroup}
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm transition-all hover:opacity-90 active:scale-95"
           aria-label="Create group chat"
         >
-          <Plus className="h-5 w-5" />
+          <Plus className="h-4 w-4" strokeWidth={2.5} />
         </button>
       </div>
 
       {/* Search */}
-      <div className="px-3 py-2">
-        <div className="relative">
+      <div className="px-4 py-3">
+        <div
+          className={cn(
+            "relative rounded-xl transition-all",
+            focused && "ring-2 ring-primary/30",
+          )}
+        >
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
             placeholder="Search conversations..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-9 w-full rounded-lg bg-muted pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            className="h-10 w-full rounded-xl bg-muted pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
           />
         </div>
       </div>
 
       {/* List */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="custom-scrollbar flex-1 overflow-y-auto px-2">
         {filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center px-4 py-12 text-center">
-            <MessageSquare className="mb-2 h-8 w-8 text-muted-foreground/50" />
-            <p className="text-sm text-muted-foreground">No conversations found</p>
+          <div className="flex flex-col items-center justify-center px-4 py-16 text-center">
+            <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted">
+              <MessageSquare className="h-6 w-6 text-muted-foreground" />
+            </div>
+            <p className="text-sm font-medium text-muted-foreground">No conversations found</p>
+            <p className="mt-1 text-xs text-muted-foreground/70">Try a different search term</p>
           </div>
         ) : (
-          filtered.map((conv) => {
-            const colors = getAvatarColor(conv.avatar)
-            return (
-              <button
+          <>
+            {pinned.length > 0 && (
+              <div className="mb-1 px-3 pt-1">
+                <span className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60">
+                  <Pin className="h-2.5 w-2.5" />
+                  Pinned
+                </span>
+              </div>
+            )}
+            {pinned.map((conv) => (
+              <ConversationItem
                 key={conv.id}
-                onClick={() => onSelect(conv.id)}
-                className={cn(
-                  "flex w-full items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-muted/60",
-                  activeId === conv.id && "bg-primary/10 hover:bg-primary/10",
-                )}
-              >
-                {/* Avatar */}
-                <div className="relative flex-shrink-0">
-                  <div
-                    className={cn(
-                      "flex h-12 w-12 items-center justify-center rounded-full text-sm font-semibold",
-                      colors.bg,
-                      colors.text,
-                    )}
-                  >
-                    {conv.isGroup ? (
-                      <Users className="h-5 w-5" />
-                    ) : (
-                      conv.avatar
-                    )}
-                  </div>
-                  {!conv.isGroup && conv.members[1]?.status === "online" && (
-                    <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-card bg-emerald-500" />
-                  )}
-                </div>
-
-                {/* Content */}
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between">
-                    <span
-                      className={cn(
-                        "truncate text-sm font-medium text-foreground",
-                        conv.unreadCount > 0 && "font-semibold",
-                      )}
-                    >
-                      {conv.name}
-                    </span>
-                    {conv.lastMessageTime && (
-                      <span className="ml-2 flex-shrink-0 text-xs text-muted-foreground">
-                        {formatDistanceToNow(conv.lastMessageTime, {
-                          addSuffix: false,
-                        })}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <p className="truncate text-xs text-muted-foreground">
-                      {conv.lastMessage || "No messages yet"}
-                    </p>
-                    {conv.unreadCount > 0 && (
-                      <span className="ml-2 flex h-5 min-w-5 flex-shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-bold text-primary-foreground">
-                        {conv.unreadCount}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </button>
-            )
-          })
+                conv={conv}
+                active={activeId === conv.id}
+                onSelect={onSelect}
+              />
+            ))}
+            {pinned.length > 0 && unpinned.length > 0 && (
+              <div className="my-1 mx-3 border-t border-border/50" />
+            )}
+            {unpinned.map((conv) => (
+              <ConversationItem
+                key={conv.id}
+                conv={conv}
+                active={activeId === conv.id}
+                onSelect={onSelect}
+              />
+            ))}
+          </>
         )}
       </div>
     </div>
+  )
+}
+
+function ConversationItem({
+  conv,
+  active,
+  onSelect,
+}: {
+  conv: Conversation
+  active: boolean
+  onSelect: (id: string) => void
+}) {
+  const otherMember = conv.members.find((m) => m.id !== "me")
+
+  return (
+    <button
+      onClick={() => onSelect(conv.id)}
+      className={cn(
+        "group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-all",
+        active
+          ? "bg-primary/10"
+          : "hover:bg-muted/70 active:scale-[0.99]",
+      )}
+    >
+      <UserAvatar
+        name={conv.name}
+        letter={conv.avatar}
+        avatarUrl={conv.avatarUrl}
+        isGroup={conv.isGroup}
+        size="lg"
+        showOnline={!conv.isGroup}
+        online={otherMember?.status === "online"}
+      />
+
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between">
+          <span
+            className={cn(
+              "truncate text-sm text-foreground",
+              conv.unreadCount > 0 ? "font-bold" : "font-medium",
+            )}
+          >
+            {conv.name}
+          </span>
+          {conv.lastMessageTime && (
+            <span className={cn(
+              "ml-2 flex-shrink-0 text-[11px]",
+              conv.unreadCount > 0 ? "font-medium text-primary" : "text-muted-foreground",
+            )}>
+              {formatDistanceToNow(conv.lastMessageTime, { addSuffix: false })}
+            </span>
+          )}
+        </div>
+        <div className="mt-0.5 flex items-center justify-between">
+          <p className={cn(
+            "truncate text-xs leading-relaxed",
+            conv.unreadCount > 0 ? "text-foreground/70" : "text-muted-foreground",
+          )}>
+            {conv.lastMessage || "No messages yet"}
+          </p>
+          {conv.unreadCount > 0 && (
+            <span className="ml-2 flex h-[18px] min-w-[18px] flex-shrink-0 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground shadow-sm">
+              {conv.unreadCount > 99 ? "99+" : conv.unreadCount}
+            </span>
+          )}
+        </div>
+      </div>
+    </button>
   )
 }
