@@ -14,6 +14,7 @@ import {
   type Conversation,
   type Message,
 } from "@/lib/chat-data"
+import { useAuth } from "@/components/auth/auth-provider"
 
 type ModalState =
   | { type: "none" }
@@ -23,6 +24,7 @@ type ModalState =
   | { type: "createGroup" }
 
 export function ChatApp() {
+  const { user, logout } = useAuth()
   const [conversations, setConversations] =
     useState<Conversation[]>(initialConversations)
   const [activeId, setActiveId] = useState<string | null>(null)
@@ -176,6 +178,8 @@ export function ChatApp() {
           activeId={activeId}
           onSelect={handleSelectConversation}
           onCreateGroup={() => setModal({ type: "createGroup" })}
+          currentUser={user}
+          onLogout={logout}
         />
       </div>
 

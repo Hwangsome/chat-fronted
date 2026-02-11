@@ -1,17 +1,20 @@
 "use client"
 
 import { useState } from "react"
-import { Search, Plus, MessageSquare, Pin } from "lucide-react"
+import { Search, Plus, MessageSquare, Pin, LogOut, Settings } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { Conversation } from "@/lib/chat-data"
 import { formatDistanceToNow } from "date-fns"
 import { UserAvatar } from "./user-avatar"
+import type { AuthUser } from "@/lib/auth-api"
 
 interface ConversationListProps {
   conversations: Conversation[]
   activeId: string | null
   onSelect: (id: string) => void
   onCreateGroup: () => void
+  currentUser?: AuthUser | null
+  onLogout?: () => void
 }
 
 export function ConversationList({
@@ -19,6 +22,8 @@ export function ConversationList({
   activeId,
   onSelect,
   onCreateGroup,
+  currentUser,
+  onLogout,
 }: ConversationListProps) {
   const [search, setSearch] = useState("")
   const [focused, setFocused] = useState(false)
@@ -30,10 +35,59 @@ export function ConversationList({
   const pinned = filtered.filter((c) => c.pinned)
   const unpinned = filtered.filter((c) => !c.pinned)
 
+  const [showUserMenu, setShowUserMenu] = useState(false)
+
   return (
     <div className="flex h-full flex-col bg-card">
+      {/* User profile header */}
+      {currentUser && (
+        <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+          <div className="relative">
+            <UserAvatar
+              name={currentUser.nickname}
+              letter={currentUser.nickname.charAt(0).toUpperCase()}
+              avatarUrl={currentUser.avatar}
+              size="md"
+              showOnline
+              online
+            />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-bold text-foreground">
+              {currentUser.nickname}
+            </p>
+            <p className="truncate text-[11px] text-muted-foreground">
+              @{currentUser.username}
+            </p>
+          </div>
+          <div className="relative">
+            <button
+              onClick={() => setShowUserMenu(!showUserMenu)}
+              className="flex h-8 w-8 items-center justify-center rounded-xl text-muted-foreground transition-all hover:bg-muted hover:text-foreground active:scale-95"
+              aria-label="Settings"
+            >
+              <Settings className="h-4 w-4" />
+            </button>
+            {showUserMenu && (
+              <div className="animate-pop-in absolute right-0 top-full z-50 mt-1 w-44 rounded-2xl border border-border bg-card p-1.5 shadow-xl">
+                <button
+                  onClick={() => {
+                    setShowUserMenu(false)
+                    onLogout?.()
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-destructive transition-colors hover:bg-destructive/10"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Sign Out
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Header */}
-      <div className="flex items-center justify-between px-5 pb-1 pt-5">
+      <div className="flex items-center justify-between px-5 pb-1 pt-4">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-foreground">Messages</h1>
           <p className="text-xs text-muted-foreground">
